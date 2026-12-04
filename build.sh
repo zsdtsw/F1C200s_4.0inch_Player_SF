@@ -1,20 +1,24 @@
 #!/usr/bin/env bash
-# 拉取 F1C200s_4.0inch_Player_SF 的第三方资源到 thirdPart/。
+# 拉取 F1C200s_4.0inch_Player_SF 的第三方资源并编译 demo。
 #
 # 资源：
 #   LVGL v9.5.0          -> thirdPart/src/lvgl_9.5.0
 #   QuickJS 2024-01-13   -> thirdPart/src/quickjs
 #
 # 用法：
-#   ./build.sh                      # 拉取缺失的资源
+#   ./build.sh                      # 拉取缺失资源，然后编译
 #   FORCE=1 ./build.sh              # 强制重新拉取
 #   PROBE_ONLY=1 ./build.sh         # 只测速，不下载
+#   NO_BUILD=1 ./build.sh           # 只拉取资源，不编译
+#   JOBS=4 ./build.sh               # 并行编译任务数
 #   LVGL_REPO=... ./build.sh        # 指定 LVGL 源，跳过测速
 #   QUICKJS_URL=... ./build.sh      # 指定 QuickJS 包地址
+#   CROSS_COMPILE=... ./build.sh    # 指定工具链前缀
 #
 # 可用环境变量：
 #   LVGL_REPO / PROBE_TIMEOUT / RETRIES / FORCE / PROBE_ONLY
 #   QUICKJS_URL / QUICKJS_SHA256
+#   NO_BUILD / JOBS / CROSS_COMPILE
 
 set -euo pipefail
 
@@ -37,6 +41,9 @@ RETRIES="${RETRIES:-3}"
 PROBE_TIMEOUT="${PROBE_TIMEOUT:-15}"
 FORCE="${FORCE:-0}"
 PROBE_ONLY="${PROBE_ONLY:-0}"
+NO_BUILD="${NO_BUILD:-0}"
+JOBS="${JOBS:-$(nproc 2>/dev/null || echo 2)}"
+DEFAULT_CROSS="$ROOT_DIR/../../toolchain/gcc-linaro-7.4.1-2019.02-x86_64_arm-linux-gnueabi/bin/arm-linux-gnueabi-"
 
 log() { printf '[build.sh] %s\n' "$*" >&2; }
 die() { printf '[build.sh] 错误：%s\n' "$*" >&2; exit 1; }
@@ -198,7 +205,29 @@ finish() {
     log "第三方资源就绪"
 }
 
+build_app() {
+    local cross="${CROSS_COMPILE:-$DEFAULT_CROSS}"
+    local out_dir image
+
+    if [ "$NO_BUILD" = "1" ]; then
+        log "NO_BUILD=1，跳过编译"
+        return 0
+    fi
+
+    command -v make >/dev/null 2>&1 || die "未找到 make"
+    [ -x "${cross}gcc" ] || die "未找到交叉编译器：${cross}gcc"
+
+    log "编译：make -j$JOBS，工具链 ${cross}"
+    make -C "$ROOT_DIR" -j"$JOBS" CROSS_COMPILE="$cross" || die "编译失败"
+
+    out_dir="$(cd "$ROOT_DIR/.." && pwd)/_output_"
+    image="$out_dir/ui_lvgl"
+    [ -s "$image" ] || die "产物不存在：$image"
+    log "产物就绪：$image"
+}
+
 mkdir -p "$THIRDPART_DIR/cfg" "$THIRDPART_DIR/src"
 fetch_lvgl
 fetch_quickjs
 finish
+build_app
