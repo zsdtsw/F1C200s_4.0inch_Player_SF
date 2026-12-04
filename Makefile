@@ -3,9 +3,10 @@
 # 用法：
 #   make                      编译，产物写 ../_output_/ui_lvgl
 #   make -j4                  并行编译
-#   make clean                删除 ../_build_
 #   CROSS_COMPILE=<prefix>    指定交叉编译工具链前缀
 #   ARM_ARCH="-march=... "    指定目标架构参数
+#
+# 清理请用 ./build.sh clean（删除 ../_build_ 与 ../_output_/ui_lvgl）。
 #
 # 中间文件全部放在 SF_project/_build_，产物只放 SF_project/_output_。
 
@@ -71,9 +72,6 @@ $(OBJ_DIR)/app/main.o: $(PROJECT_DIR)/main.cpp
 $(OUT_DIR):
 	mkdir -p $@
 
-clean:
-	rm -rf $(BUILD_DIR)
-
-.PHONY: all clean
+.PHONY: all
 
 -include $(DEPS)

@@ -7,6 +7,7 @@
 #
 # 用法：
 #   ./build.sh                      # 拉取缺失资源，然后编译
+#   ./build.sh clean                # 删除 _build_ 与 _output_/ui_lvgl
 #   FORCE=1 ./build.sh              # 强制重新拉取
 #   PROBE_ONLY=1 ./build.sh         # 只测速，不下载
 #   NO_BUILD=1 ./build.sh           # 只拉取资源，不编译
@@ -36,6 +37,9 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 THIRDPART_DIR="$ROOT_DIR/thirdPart"
 LVGL_DIR="$THIRDPART_DIR/src/lvgl_9.5.0"
 QUICKJS_DIR="$THIRDPART_DIR/src/quickjs"
+SF_DIR="$(cd "$ROOT_DIR/.." && pwd)"
+BUILD_DIR="$SF_DIR/_build_"
+IMAGE="$SF_DIR/_output_/ui_lvgl"
 
 RETRIES="${RETRIES:-3}"
 PROBE_TIMEOUT="${PROBE_TIMEOUT:-15}"
@@ -47,6 +51,39 @@ DEFAULT_CROSS="$ROOT_DIR/../../toolchain/gcc-linaro-7.4.1-2019.02-x86_64_arm-lin
 
 log() { printf '[build.sh] %s\n' "$*" >&2; }
 die() { printf '[build.sh] 错误：%s\n' "$*" >&2; exit 1; }
+
+clean_build() {
+    local removed=0
+
+    if [ -d "$BUILD_DIR" ]; then
+        rm -rf "$BUILD_DIR"
+        log "已删除：$BUILD_DIR"
+        removed=1
+    fi
+    if [ -e "$IMAGE" ]; then
+        rm -f "$IMAGE"
+        log "已删除：$IMAGE"
+        removed=1
+    fi
+
+    if [ "$removed" = "1" ]; then
+        log "清理完成"
+    else
+        log "没有需要清理的产物"
+    fi
+}
+
+case "${1:-build}" in
+    build)
+        ;;
+    clean)
+        clean_build
+        exit 0
+        ;;
+    *)
+        die "未知命令：$1（可用：build、clean）"
+        ;;
+esac
 
 command -v git >/dev/null 2>&1 || die "未找到 git"
 command -v tar >/dev/null 2>&1 || die "未找到 tar"
@@ -207,7 +244,6 @@ finish() {
 
 build_app() {
     local cross="${CROSS_COMPILE:-$DEFAULT_CROSS}"
-    local out_dir image
 
     if [ "$NO_BUILD" = "1" ]; then
         log "NO_BUILD=1，跳过编译"
@@ -220,10 +256,8 @@ build_app() {
     log "编译：make -j$JOBS，工具链 ${cross}"
     make -C "$ROOT_DIR" -j"$JOBS" CROSS_COMPILE="$cross" || die "编译失败"
 
-    out_dir="$(cd "$ROOT_DIR/.." && pwd)/_output_"
-    image="$out_dir/ui_lvgl"
-    [ -s "$image" ] || die "产物不存在：$image"
-    log "产物就绪：$image"
+    [ -s "$IMAGE" ] || die "产物不存在：$IMAGE"
+    log "产物就绪：$IMAGE"
 }
 
 mkdir -p "$THIRDPART_DIR/cfg" "$THIRDPART_DIR/src"

@@ -27,6 +27,7 @@ LVGL 配置文件：`thirdPart/cfg/lv_conf.h`。
 常用选项：
 
 ```bash
+./build.sh clean                # 删除 _build_ 与 _output_/ui_lvgl
 FORCE=1 ./build.sh              # 强制重新拉取
 PROBE_ONLY=1 ./build.sh         # 只测速，不下载
 NO_BUILD=1 ./build.sh           # 只拉取资源，不编译
@@ -47,8 +48,10 @@ QUICKJS_URL=... ./build.sh      # 指定 QuickJS 包地址
 
 ```bash
 make -j4        # 编译，产物写 ../_output_/ui_lvgl
-make clean      # 删除 ../_build_
 ```
+
+清理统一用 `./build.sh clean`，它会删除 `SF_project/_build_` 和 `SF_project/_output_/ui_lvgl`，
+不提供 `make clean`。
 
 默认工具链为 `toolchain/gcc-linaro-7.4.1-2019.02-x86_64_arm-linux-gnueabi/bin/arm-linux-gnueabi-`，
 可用 `CROSS_COMPILE=<前缀>` 覆盖。该工具链按 ARMv7-A / Thumb-2 构建，产物用于编译验证；
