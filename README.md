@@ -68,3 +68,12 @@ make -j4        # 编译，产物写 ../_output_/ui_lvgl
 触摸设备打不开时程序继续运行，只驱动显示。
 
 `thirdPart/src/lvgl_9.5.0` 和 `thirdPart/src/quickjs` 由脚本生成，不纳入版本管理。
+
+## 支持
+
+这个工程投入了不少时间、精力和费用（工具、AI 服务订阅都是自费的）。如果它帮到了你，欢迎扫码请我喝杯咖啡，让我有动力继续维护下去。
+
+<p align="center">
+  <img src="asset_for_README/pay_to_shemesh.jpg" width="240" alt="微信赞赏码">
+</p>
+
